@@ -351,6 +351,10 @@ footer {
   transform: none;
 }
 
+.variation-preview-panel {
+  height: 130px;
+}
+
 .variation-fields {
   display: flex;
   flex-direction: column;
@@ -373,7 +377,8 @@ footer {
   flex: 0 0 auto;
 }
 
-.field-row input {
+.field-row input,
+.field-row select {
   flex: 1 1 auto;
   min-width: 0;
   background: var(--gray-3);
@@ -386,7 +391,8 @@ footer {
   color-scheme: dark;
 }
 
-.field-row input:focus {
+.field-row input:focus,
+.field-row select:focus {
   outline: none;
   border-color: var(--gray-5);
 }

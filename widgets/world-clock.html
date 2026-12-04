@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>World Clock</title>
+<style>
+  * { box-sizing: border-box; }
+
+  :root {
+    --bg: #191919;
+    --edge: rgba(255, 255, 255, 0.09);
+    --cap: 1000px;
+  }
+
+  body.theme-light {
+    --bg: #ffffff;
+    --edge: rgba(0, 0, 0, 0.08);
+  }
+
+  body.size-small { --cap: 20px; }
+  body.size-medium { --cap: 32px; }
+  body.size-large { --cap: 52px; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  body {
+    padding: 6px;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  .clocks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (max-aspect-ratio: 6/5) {
+    .clocks {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .panel {
+    container-type: size;
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--edge);
+    background: linear-gradient(170deg, var(--sky-1), var(--sky-2) 60%, var(--sky-3));
+    color: var(--ink);
+  }
+
+  /* dark mode skies */
+  .night   { --sky-1: #050816; --sky-2: #0d1433; --sky-3: #1d2450; --ink: #eef1ff; --orb: #e8ecff; --land: #04060f; }
+  .morning { --sky-1: #2c3766; --sky-2: #8a5a80; --sky-3: #d98a62; --ink: #ffffff; --orb: #ffd9a0; --land: #2a1d36; }
+  .day     { --sky-1: #12508f; --sky-2: #2273b8; --sky-3: #4c9bd0; --ink: #ffffff; --orb: #ffe27a; --land: #0f3d5c; }
+  .evening { --sky-1: #1d1846; --sky-2: #6d2f6b; --sky-3: #c9573f; --ink: #ffffff; --orb: #ff9a56; --land: #1a0f2b; }
+
+  /* light mode skies */
+  body.theme-light .night   { --sky-1: #39447c; --sky-2: #55619c; --sky-3: #7d86bb; --ink: #ffffff; --orb: #f4f6ff; --land: #2c3563; }
+  body.theme-light .morning { --sky-1: #cfe0ff; --sky-2: #ffdbe0; --sky-3: #ffe1b8; --ink: #2b2540; --orb: #ffb85c; --land: #b98aa0; }
+  body.theme-light .day     { --sky-1: #a9d6ff; --sky-2: #cbe8ff; --sky-3: #eef8ff; --ink: #10273d; --orb: #ffc928; --land: #7fb2d6; }
+  body.theme-light .evening { --sky-1: #c3b8f0; --sky-2: #f5b3c4; --sky-3: #ffbe8f; --ink: #33204a; --orb: #ff7a45; --land: #96679a; }
+
+  .orb {
+    position: absolute;
+    width: 18cqmin;
+    height: 18cqmin;
+    max-width: 64px;
+    max-height: 64px;
+    right: 6%;
+    top: var(--orb-y, 6%);
+    border-radius: 50%;
+    background: var(--orb);
+    box-shadow: 0 0 18cqmin var(--orb);
+    opacity: 0.85;
+  }
+
+  /* crescent moon */
+  .night .orb {
+    background: transparent;
+    box-shadow: inset -5cqmin 3cqmin 0 0 var(--orb);
+    filter: drop-shadow(0 0 3cqmin rgba(232, 236, 255, 0.5));
+  }
+
+  .stars {
+    position: absolute;
+    inset: 0;
+    display: none;
+    background-image:
+      radial-gradient(1px 1px at 12% 22%, #fff, transparent),
+      radial-gradient(1px 1px at 28% 64%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 41% 14%, #fff, transparent),
+      radial-gradient(1px 1px at 55% 40%, #fff, transparent),
+      radial-gradient(1px 1px at 67% 72%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 83% 52%, #fff, transparent),
+      radial-gradient(1px 1px at 92% 18%, #fff, transparent),
+      radial-gradient(1px 1px at 7% 80%, #fff, transparent);
+    opacity: 0.75;
+  }
+
+  .night .stars { display: block; }
+
+  .land {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 24%;
+    fill: var(--land);
+    opacity: 0.55;
+  }
+
+  .content {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3cqh;
+    padding: 4cqh 4cqw;
+    text-align: center;
+    white-space: nowrap;
+    --time: min(var(--cap), 25cqw, 40cqh);
+  }
+
+  .city {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: max(10px, calc(var(--time) * 0.36));
+    font-weight: 600;
+    opacity: 0.92;
+  }
+
+  .time {
+    font-size: var(--time);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .time small {
+    font-size: 0.34em;
+    font-weight: 700;
+    margin-left: 0.25em;
+    letter-spacing: 0.04em;
+  }
+
+  body.format-12 .content { --time: min(var(--cap), 21cqw, 40cqh); }
+
+  .meta {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: max(9px, calc(var(--time) * 0.27));
+    font-weight: 500;
+    opacity: 0.78;
+  }
+
+  /* wide, short panels: city and details on the left, time on the right */
+  @container (min-aspect-ratio: 5/2) {
+    .content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-content: center;
+      column-gap: 4cqw;
+      row-gap: 2cqh;
+      padding: 4cqh 5cqw;
+      text-align: left;
+      --time: min(var(--cap), 13cqw, 56cqh);
+    }
+    body.format-12 .content { --time: min(var(--cap), 11cqw, 56cqh); }
+    .city { grid-column: 1; grid-row: 1; }
+    .meta { grid-column: 1; grid-row: 2; }
+    .time { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+    .orb { right: auto; left: 46%; opacity: 0.5; }
+  }
+
+  /* very small panels: keep only city and time */
+  @container (max-height: 62px) {
+    .meta { display: none; }
+    .city { grid-row: 1 / span 2; align-self: center; }
+  }
+
+  @container (max-width: 120px) {
+    .meta { display: none; }
+  }
+
+  @container (max-height: 34px) and (max-aspect-ratio: 5/2) {
+    .city { display: none; }
+    .content { --time: min(var(--cap), 25cqw, 70cqh); }
+  }
+</style>
+</head>
+<body>
+  <div class="clocks" id="clocks"></div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const use12h = (params.get("format") || "").startsWith("12");
+    const size = params.get("size");
+
+    if (params.get("theme") === "light") document.body.classList.add("theme-light");
+    if (use12h) document.body.classList.add("format-12");
+    if (["small", "medium", "large"].includes(size)) document.body.classList.add("size-" + size);
+
+    const DEFAULTS = ["America/New_York", "Europe/London", "Asia/Tokyo"];
+
+    function validZone(tz, fallback) {
+      if (!tz) return fallback;
+      try {
+        new Intl.DateTimeFormat("en-US", { timeZone: tz });
+        return tz;
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    function partsIn(date, timeZone) {
+      const fmt = new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        year: "numeric", month: "numeric", day: "numeric",
+        hour: "numeric", minute: "numeric",
+        hourCycle: "h23",
+      });
+      const out = {};
+      fmt.formatToParts(date).forEach((p) => {
+        if (p.type !== "literal") out[p.type] = Number(p.value);
+      });
+      return out;
+    }
+
+    function phaseFor(hour) {
+      if (hour >= 5 && hour < 11) return { key: "morning", name: "Morning" };
+      if (hour >= 11 && hour < 17) return { key: "day", name: "Day" };
+      if (hour >= 17 && hour < 21) return { key: "evening", name: "Evening" };
+      return { key: "night", name: "Night" };
+    }
+
+    // Sun climbs from 06:00 to 13:00 and sinks until 21:00.
+    function orbHeight(hours, phase) {
+      if (phase === "night") return "6%";
+      const climb = Math.max(0, 1 - Math.abs(hours - 13) / 8);
+      return (22 - climb * 17).toFixed(1) + "%";
+    }
+
+    function dayLabel(there, here) {
+      const diff = Math.round(
+        (Date.UTC(there.year, there.month - 1, there.day) -
+          Date.UTC(here.getFullYear(), here.getMonth(), here.getDate())) / 86400000
+      );
+      if (diff > 0) return "Tomorrow";
+      if (diff < 0) return "Yesterday";
+      return "Today";
+    }
+
+    const clocks = DEFAULTS.map((fallback, i) => {
+      const timeZone = validZone(params.get("tz" + (i + 1)), fallback);
+      const el = document.createElement("div");
+      el.innerHTML =
+        '<div class="stars"></div><div class="orb"></div>' +
+        '<svg class="land" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">' +
+        '<path d="M0 20V12C14 3 28 4 43 11S74 18 100 6V20Z"/></svg>' +
+        '<div class="content"><div class="city"></div><div class="time"></div><div class="meta"></div></div>';
+      el.querySelector(".city").textContent = timeZone.split("/").pop().replace(/_/g, " ");
+      document.getElementById("clocks").appendChild(el);
+      return { timeZone, el };
+    });
+
+    function render() {
+      const now = new Date();
+      clocks.forEach(({ timeZone, el }) => {
+        const t = partsIn(now, timeZone);
+        const phase = phaseFor(t.hour);
+        const hour = use12h ? t.hour % 12 || 12 : String(t.hour).padStart(2, "0");
+        const meridiem = use12h ? `<small>${t.hour < 12 ? "AM" : "PM"}</small>` : "";
+
+        el.className = "panel " + phase.key;
+        el.style.setProperty("--orb-y", orbHeight(t.hour + t.minute / 60, phase.key));
+        el.querySelector(".time").innerHTML = `${hour}:${String(t.minute).padStart(2, "0")}${meridiem}`;
+        el.querySelector(".meta").textContent = `${phase.name} · ${dayLabel(t, now)}`;
+      });
+    }
+
+    render();
+    setInterval(render, 1000);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") render();
+    });
+  </script>
+</body>
+</html>

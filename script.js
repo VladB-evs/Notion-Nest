@@ -56,7 +56,8 @@ function openVariations(card) {
     const values = {};
     (v.fields || []).forEach((f) => (values[f.key] = f.default || ""));
 
-    const previewClass = hasFields ? "variation-preview variation-preview-line" : "variation-preview";
+    let previewClass = hasFields ? "variation-preview variation-preview-line" : "variation-preview";
+    if (v.preview === "panel") previewClass += " variation-preview-panel";
 
     let fieldsHtml = "";
     if (hasFields) {
@@ -70,6 +71,14 @@ function openVariations(card) {
               )
               .join("");
             return `<div class="field-row"><label>${f.label}</label><div class="segmented" data-key="${f.key}">${btns}</div></div>`;
+          }
+          if (f.type === "timezone") {
+            const opts = Intl.supportedValuesOf("timeZone");
+            if (!opts.includes(f.default)) opts.unshift(f.default);
+            const items = opts
+              .map((o) => `<option value="${o}"${o === f.default ? " selected" : ""}>${o.replace(/_/g, " ")}</option>`)
+              .join("");
+            return `<div class="field-row"><label>${f.label}</label><select data-key="${f.key}">${items}</select></div>`;
           }
           return `<div class="field-row"><label>${f.label}</label><input type="${f.type}" data-key="${f.key}" value="${f.default || ""}" /></div>`;
         })
@@ -91,7 +100,7 @@ function openVariations(card) {
     const iframe = el.querySelector("iframe");
     const copyBtn = el.querySelector(".copy-btn");
 
-    el.querySelectorAll("input[data-key]").forEach((input) => {
+    el.querySelectorAll("input[data-key], select[data-key]").forEach((input) => {
       input.addEventListener("input", () => {
         values[input.dataset.key] = input.value;
         iframe.src = buildUrl(v.path, v.fields, values);
