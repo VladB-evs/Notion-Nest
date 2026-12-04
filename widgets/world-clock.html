@@ -79,8 +79,8 @@
     height: 18cqmin;
     max-width: 64px;
     max-height: 64px;
-    right: 6%;
-    top: var(--orb-y, 6%);
+    left: calc(4% + var(--orb-p, 0.5) * (92% - min(18cqmin, 64px)));
+    top: var(--orb-y, 4%);
     border-radius: 50%;
     background: var(--orb);
     box-shadow: 0 0 18cqmin var(--orb);
@@ -187,7 +187,7 @@
     .city { grid-column: 1; grid-row: 1; }
     .meta { grid-column: 1; grid-row: 2; }
     .time { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-    .orb { right: auto; left: 46%; opacity: 0.5; }
+    .orb { opacity: 0.5; }
   }
 
   /* very small panels: keep only city and time */
@@ -251,11 +251,14 @@
       return { key: "night", name: "Night" };
     }
 
-    // Sun climbs from 06:00 to 13:00 and sinks until 21:00.
-    function orbHeight(hours, phase) {
-      if (phase === "night") return "6%";
-      const climb = Math.max(0, 1 - Math.abs(hours - 13) / 8);
-      return (22 - climb * 17).toFixed(1) + "%";
+    // The sun crosses left to right from 05:00 to 21:00, the moon from 21:00 to 05:00.
+    function orbProgress(hours, phase) {
+      return phase === "night" ? ((hours + 3) % 24) / 8 : (hours - 5) / 16;
+    }
+
+    // Arc: highest in the middle, lowest at both sides.
+    function orbHeight(progress) {
+      return (4 + 18 * (2 * progress - 1) ** 2).toFixed(1) + "%";
     }
 
     function dayLabel(there, here) {
@@ -290,7 +293,9 @@
         const meridiem = use12h ? `<small>${t.hour < 12 ? "AM" : "PM"}</small>` : "";
 
         el.className = "panel " + phase.key;
-        el.style.setProperty("--orb-y", orbHeight(t.hour + t.minute / 60, phase.key));
+        const progress = orbProgress(t.hour + t.minute / 60, phase.key);
+        el.style.setProperty("--orb-p", progress.toFixed(3));
+        el.style.setProperty("--orb-y", orbHeight(progress));
         el.querySelector(".time").innerHTML = `${hour}:${String(t.minute).padStart(2, "0")}${meridiem}`;
         el.querySelector(".meta").textContent = `${phase.name} · ${dayLabel(t, now)}`;
       });
