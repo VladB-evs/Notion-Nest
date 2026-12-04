@@ -57,7 +57,7 @@ function openVariations(card) {
     (v.fields || []).forEach((f) => (values[f.key] = f.default || ""));
 
     let previewClass = hasFields ? "variation-preview variation-preview-line" : "variation-preview";
-    if (v.preview === "panel") previewClass += " variation-preview-panel";
+    if (v.preview) previewClass += ` variation-preview-${v.preview}`;
 
     let fieldsHtml = "";
     if (hasFields) {
@@ -77,6 +77,12 @@ function openVariations(card) {
             if (!opts.includes(f.default)) opts.unshift(f.default);
             const items = opts
               .map((o) => `<option value="${o}"${o === f.default ? " selected" : ""}>${o.replace(/_/g, " ")}</option>`)
+              .join("");
+            return `<div class="field-row"><label>${f.label}</label><select data-key="${f.key}">${items}</select></div>`;
+          }
+          if (f.type === "dropdown") {
+            const items = f.options
+              .map((o) => `<option value="${o}"${o === f.default ? " selected" : ""}>${o}</option>`)
               .join("");
             return `<div class="field-row"><label>${f.label}</label><select data-key="${f.key}">${items}</select></div>`;
           }
@@ -101,9 +107,12 @@ function openVariations(card) {
     const copyBtn = el.querySelector(".copy-btn");
 
     el.querySelectorAll("input[data-key], select[data-key]").forEach((input) => {
+      let timer;
       input.addEventListener("input", () => {
         values[input.dataset.key] = input.value;
-        iframe.src = buildUrl(v.path, v.fields, values);
+        // wait for typing to pause, so network widgets do not request on every key
+        clearTimeout(timer);
+        timer = setTimeout(() => (iframe.src = buildUrl(v.path, v.fields, values)), 400);
       });
     });
 

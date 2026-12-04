@@ -355,6 +355,10 @@ footer {
   height: 130px;
 }
 
+.variation-preview-tall {
+  height: 280px;
+}
+
 .variation-fields {
   display: flex;
   flex-direction: column;
